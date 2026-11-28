@@ -218,3 +218,7 @@ end, { desc = "Execute shell command" })
 vim.keymap.set("n", "<M-c>", function()
     Snacks.picker.commands()
 end, { desc = "Commands" })
+
+vim.keymap.set("n", "<leader>um", "<cmd>RenderMarkdown toggle<cr>", {
+    desc = "Toggle Markdown Rendering",
+})
