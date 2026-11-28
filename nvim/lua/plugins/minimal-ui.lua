@@ -1,6 +1,5 @@
-
 return {
-    -- Use Neovim's native command line instead of Noice's popup UI
+    -- Keep Noice disabled
     {
         "folke/noice.nvim",
         enabled = false,
@@ -9,6 +8,12 @@ return {
     {
         "folke/snacks.nvim",
         opts = {
+            -- Minimal notifications
+            notifier = {
+                enabled = true,
+                style = "minimal",
+            },
+
             -- Disable the floating input popup
             input = {
                 enabled = false,
