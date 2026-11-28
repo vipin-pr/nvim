@@ -10,11 +10,11 @@ vim.keymap.set("i", "jj", "<Esc>", {
 -- Ctrl+Backspace - Delete word backward
 vim.keymap.set("i", "<C-BS>", "<C-w>", { desc = "Delete word backward" })
 
-vim.keymap.set("n", "<leader>e", "<cmd>Neotree toggle<cr>", {
+vim.keymap.set("n", "<leader>E", "<cmd>Neotree toggle<cr>", {
   desc = "Toggle Neo-tree",
 })
 
-vim.keymap.set("n", "<leader>E", function()
+vim.keymap.set("n", "<leader>e", function()
   vim.cmd("Neotree position=current toggle")
 end, { desc = "Toggle full-window file explorer" })
 
