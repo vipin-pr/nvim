@@ -13,14 +13,24 @@ return {
       bang_expansion = true,
     }
 
-    -- Automatically map 'q' to delete the buffer completely when compile-mode opens
     vim.api.nvim_create_autocmd("FileType", {
       pattern = "compilation",
       callback = function(event)
+        vim.schedule(function()
+          local win = vim.fn.bufwinid(event.buf)
+
+          if win ~= -1 then
+            vim.api.nvim_set_current_win(win)
+          end
+        end)
+
         vim.keymap.set("n", "q", function()
-          -- 'bd!' forces the buffer to delete, removing it from your tabs
           vim.cmd("bd!")
-        end, { buffer = event.buf, silent = true, desc = "Kill compilation buffer" })
+        end, {
+          buffer = event.buf,
+          silent = true,
+          desc = "Kill compilation buffer",
+        })
       end,
     })
   end,
