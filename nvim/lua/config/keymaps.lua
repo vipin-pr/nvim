@@ -186,7 +186,7 @@ vim.keymap.set("n", "<M-m>", temporary_mark, {
 
 -- Execute shell command in a terminal buffer
 vim.keymap.set("n", "<leader>S", function()
-    local command = vim.fn.input("Shell command: ")
+    local command = vim.fn.input("Shell command: ", "", "shellcmdline")
 
     if command == "" then
         return
