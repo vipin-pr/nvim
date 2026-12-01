@@ -180,7 +180,7 @@ local function temporary_mark()
     vim.api.nvim_echo({ { "Temporary mark Z set", "None" } }, false, {})
 end
 
-vim.keymap.set("n", "<M-m>", temporary_mark, {
+vim.keymap.set("n", "<C-Space>", temporary_mark, {
     desc = "Set/return to temporary mark",
 })
 
