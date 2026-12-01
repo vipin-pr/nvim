@@ -24,7 +24,7 @@ return {
 
     local function buffer_state()
       if vim.bo.readonly then
-        return "%%"
+        return "%%%%"
       elseif vim.bo.modified then
         return "**"
       end
