@@ -55,6 +55,10 @@ return {
       return ft:gsub("^%l", string.upper)
     end
 
+    local function cursor_position()
+      return string.format("(%d:%d)", vim.fn.line("."), vim.fn.col("."))
+    end
+
     opts.options = {
       theme = {
         normal = {
@@ -109,6 +113,8 @@ return {
           },
         },
         { buffer_state },
+        { "progress" },
+        { cursor_position },
       },
 
       lualine_c = {},
@@ -120,13 +126,9 @@ return {
         { "diagnostics" },
       },
 
-      lualine_y = {
-        { "progress" },
-      },
+      lualine_y = {},
 
-      lualine_z = {
-        { "location" },
-      },
+      lualine_z = {},
     }
 
     opts.inactive_sections = {
@@ -134,15 +136,13 @@ return {
       lualine_b = {
         { "filename", path = 0 },
         { buffer_state },
+        { "progress" },
+        { cursor_position },
       },
       lualine_c = {},
       lualine_x = {},
-      lualine_y = {
-        { "progress" },
-      },
-      lualine_z = {
-        { "location" },
-      },
+      lualine_y = {},
+      lualine_z = {},
     }
   end,
 }
