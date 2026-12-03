@@ -1,3 +1,6 @@
-vim.opt.expandtab = false
-vim.o.list = true
-vim.o.listchars = 'tab:» ,trail:•'
+vim.opt.listchars = {
+  tab = "» ",
+  leadmultispace = "»   ",
+  space = "·",
+  trail = "•",
+}
