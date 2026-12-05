@@ -98,12 +98,10 @@ return {
       section_separators = "",
     }
 
+    -- Everything aligned from left to right
     opts.sections = {
       lualine_a = {
         { mode },
-      },
-
-      lualine_b = {
         {
           "filename",
           path = 0,
@@ -115,30 +113,35 @@ return {
         { buffer_state },
         { "progress" },
         { cursor_position },
-      },
-
-      lualine_c = {},
-
-      lualine_x = {
         { filetype },
         { lsp },
         { "encoding" },
         { "diagnostics" },
       },
 
+      lualine_b = {},
+      lualine_c = {},
+      lualine_x = {},
       lualine_y = {},
-
       lualine_z = {},
     }
 
     opts.inactive_sections = {
-      lualine_a = {},
-      lualine_b = {
-        { "filename", path = 0 },
+      lualine_a = {
+        {
+          "filename",
+          path = 0,
+        },
         { buffer_state },
         { "progress" },
         { cursor_position },
+        { filetype },
+        { lsp },
+        { "encoding" },
+        { "diagnostics" },
       },
+
+      lualine_b = {},
       lualine_c = {},
       lualine_x = {},
       lualine_y = {},
