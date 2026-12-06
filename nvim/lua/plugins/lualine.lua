@@ -24,39 +24,12 @@ return {
 
     local function buffer_state()
       if vim.bo.readonly then
-        return "%%%%"
+        return "%%"
       elseif vim.bo.modified then
         return "**"
       end
 
       return "--"
-    end
-
-    local function lsp()
-      local clients = vim.lsp.get_clients({ bufnr = 0 })
-      local names = {}
-
-      for _, client in ipairs(clients) do
-        if not vim.tbl_contains(names, client.name) then
-          table.insert(names, client.name)
-        end
-      end
-
-      return table.concat(names, ", ")
-    end
-
-    local function filetype()
-      local ft = vim.bo.filetype
-
-      if ft == "" then
-        return ""
-      end
-
-      return ft:gsub("^%l", string.upper)
-    end
-
-    local function cursor_position()
-      return string.format("(%d:%d)", vim.fn.line("."), vim.fn.col("."))
     end
 
     local function file_info()
@@ -88,6 +61,10 @@ return {
       return "(" .. table.concat(parts, " ") .. ")"
     end
 
+    local function cursor_position()
+      return string.format("Top (%d:%d)", vim.fn.line("."), vim.fn.col("."))
+    end
+
     local function git_diff()
       local status = vim.b.gitsigns_status_dict
 
@@ -103,7 +80,7 @@ return {
         return ""
       end
 
-      return string.format("[+%d ~%d -%d]", added, changed, removed)
+      return string.format("(+%d ~%d -%d)", added, changed, removed)
     end
 
     opts.options = {
@@ -141,7 +118,7 @@ return {
       },
 
       globalstatus = true,
-      component_separators = "  ",
+      component_separators = " ",
       section_separators = "",
     }
 
