@@ -222,3 +222,12 @@ end, { desc = "Commands" })
 vim.keymap.set("n", "<leader>um", "<cmd>RenderMarkdown toggle<cr>", {
     desc = "Toggle Markdown Rendering",
 })
+
+vim.keymap.set("n", "<leader>mc", function()
+  vim.api.nvim_buf_clear_namespace(
+    0,
+    vim.api.nvim_create_namespace("nvim.multicursor"),
+    0,
+    -1
+  )
+end, { desc = "Clear multiple cursors" })
