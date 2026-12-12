@@ -48,3 +48,6 @@ vim.g.autoformat = false
 
 -- Disable minipairs
 vim.g.minipairs_disable = true
+
+-- Disable dir.nvim
+vim.g.loaded_nvim_dir_plugin = 1
