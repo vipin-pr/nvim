@@ -94,12 +94,11 @@ vim.keymap.set("n", "<leader>mD", function()
   vim.notify("All marks deleted", vim.log.levels.INFO)
 end, { desc = "Delete All Marks" })
 
+-- Temporary mark with visual highlight
+-- Ctrl + Space: Save the current position with a red highlight.
+-- Space + j: Jump between temporary mark and previous cursor position.
+-- Ctrl + Space again: Return to saved position and clear the mark.
 
--- Temporary mark with visual highlight 
--- Alt+m: Save the current position with a red highlight.
--- Navigate elsewhere to copy, cut, or delete text.
--- Press Alt+m again to return to the saved position and clear the mark.
--- Press p to paste the copied or cut text.
 local ns = vim.api.nvim_create_namespace("temporary_mark")
 
 vim.api.nvim_set_hl(0, "TemporaryMark", {
@@ -112,6 +111,7 @@ local active = false
 local mark = "Z"
 local mark_buf = nil
 local highlight_id = nil
+local jump_back_pos = nil
 
 local function temporary_mark()
     if active then
@@ -136,8 +136,13 @@ local function temporary_mark()
         active = false
         mark_buf = nil
         highlight_id = nil
+        jump_back_pos = nil
 
-        vim.api.nvim_echo({ { "Returned to saved position", "None" } }, false, {})
+        vim.api.nvim_echo(
+            { { "Returned to saved position", "None" } },
+            false,
+            {}
+        )
         return
     end
 
@@ -176,12 +181,61 @@ local function temporary_mark()
     )
 
     active = true
+    jump_back_pos = nil
 
-    vim.api.nvim_echo({ { "Temporary mark Z set", "None" } }, false, {})
+    vim.api.nvim_echo(
+        { { "Temporary mark Z set", "None" } },
+        false,
+        {}
+    )
 end
 
+-- Space + j: Jump between temporary mark and previous cursor position
+local function jump_between_positions()
+    if not active then
+        vim.api.nvim_echo(
+            { { "No temporary mark is active", "WarningMsg" } },
+            false,
+            {}
+        )
+        return
+    end
+
+    local mark_pos = vim.fn.getpos("'" .. mark)
+
+    if mark_pos[1] == 0 then
+        return
+    end
+
+    local current_pos = vim.fn.getpos(".")
+
+    -- If already at the temporary mark, return to previous position
+    if vim.api.nvim_get_current_buf() == mark_buf
+        and current_pos[2] == mark_pos[2]
+        and current_pos[3] == mark_pos[3] then
+
+        if jump_back_pos then
+            vim.fn.setpos(".", jump_back_pos)
+            jump_back_pos = nil
+        end
+
+        return
+    end
+
+    -- Save wherever the cursor currently is
+    jump_back_pos = current_pos
+
+    -- Jump to the original temporary mark
+    vim.fn.setpos(".", mark_pos)
+end
+
+-- Keybindings
 vim.keymap.set("n", "<C-Space>", temporary_mark, {
     desc = "Set/return to temporary mark",
+})
+
+vim.keymap.set("n", "<Space>j", jump_between_positions, {
+    desc = "Jump to Temp Mark",
 })
 
 -- Execute shell command in a terminal buffer
