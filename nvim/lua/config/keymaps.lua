@@ -43,6 +43,10 @@ vim.keymap.set("n", "<leader>h", function()
   Snacks.picker.undo({
     focus = "list",
     enter = true,
+    layout = {
+      preset = "default",
+      hidden = {},
+    },
   })
 end, { desc = "Change History" })
 
