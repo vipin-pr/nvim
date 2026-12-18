@@ -10,6 +10,10 @@ vim.keymap.set("i", "jj", "<Esc>", {
 -- Ctrl+Backspace - Delete word backward
 vim.keymap.set("i", "<C-BS>", "<C-w>", { desc = "Delete word backward" })
 
+-- Auto-indent lines with Tab (Emacs-style)
+vim.keymap.set("n", "<Tab>", "==", { desc = "Auto-indent current line" })
+vim.keymap.set("v", "<Tab>", "=", { desc = "Auto-indent selected lines" })
+
 vim.keymap.set("n", "<leader>E", "<cmd>Neotree toggle<cr>", {
   desc = "Toggle Neo-tree",
 })
