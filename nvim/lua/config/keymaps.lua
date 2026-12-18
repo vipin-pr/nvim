@@ -98,150 +98,6 @@ vim.keymap.set("n", "<leader>mD", function()
   vim.notify("All marks deleted", vim.log.levels.INFO)
 end, { desc = "Delete All Marks" })
 
--- Temporary mark with visual highlight
--- Ctrl + Space: Save the current position with a red highlight.
--- Space + j: Jump between temporary mark and previous cursor position.
--- Ctrl + Space again: Return to saved position and clear the mark.
-
-local ns = vim.api.nvim_create_namespace("temporary_mark")
-
-vim.api.nvim_set_hl(0, "TemporaryMark", {
-    fg = "#ffffff",
-    bg = "#cc3333",
-    bold = true,
-})
-
-local active = false
-local mark = "Z"
-local mark_buf = nil
-local highlight_id = nil
-local jump_back_pos = nil
-
-local function temporary_mark()
-    if active then
-        -- Return to the saved global mark
-        local pos = vim.fn.getpos("'" .. mark)
-
-        if pos[1] ~= 0 then
-            vim.cmd("normal! `" .. mark)
-        end
-
-        -- Remove highlight
-        if mark_buf and vim.api.nvim_buf_is_valid(mark_buf)
-            and highlight_id then
-            vim.api.nvim_buf_del_extmark(
-                mark_buf, ns, highlight_id
-            )
-        end
-
-        -- Delete temporary mark
-        vim.cmd("delmarks " .. mark)
-
-        active = false
-        mark_buf = nil
-        highlight_id = nil
-        jump_back_pos = nil
-
-        vim.api.nvim_echo(
-            { { "Returned to saved position", "None" } },
-            false,
-            {}
-        )
-        return
-    end
-
-    -- Set global mark Z
-    vim.cmd("normal! m" .. mark)
-
-    mark_buf = vim.api.nvim_get_current_buf()
-
-    -- Get cursor position
-    local pos = vim.api.nvim_win_get_cursor(0)
-    local row = pos[1] - 1
-    local col = pos[2]
-
-    local line = vim.api.nvim_buf_get_lines(
-        mark_buf, row, row + 1, false
-    )[1] or ""
-
-    -- Highlight character under cursor
-    local opts
-
-    if col < #line then
-        opts = {
-            end_row = row,
-            end_col = col + 1,
-            hl_group = "TemporaryMark",
-        }
-    else
-        opts = {
-            virt_text = { { "▏", "TemporaryMark" } },
-            virt_text_pos = "overlay",
-        }
-    end
-
-    highlight_id = vim.api.nvim_buf_set_extmark(
-        mark_buf, ns, row, col, opts
-    )
-
-    active = true
-    jump_back_pos = nil
-
-    vim.api.nvim_echo(
-        { { "Temporary mark Z set", "None" } },
-        false,
-        {}
-    )
-end
-
--- Space + j: Jump between temporary mark and previous cursor position
-local function jump_between_positions()
-    if not active then
-        vim.api.nvim_echo(
-            { { "No temporary mark is active", "WarningMsg" } },
-            false,
-            {}
-        )
-        return
-    end
-
-    local mark_pos = vim.fn.getpos("'" .. mark)
-
-    if mark_pos[1] == 0 then
-        return
-    end
-
-    local current_pos = vim.fn.getpos(".")
-
-    -- If already at the temporary mark, return to previous position
-    if vim.api.nvim_get_current_buf() == mark_buf
-        and current_pos[2] == mark_pos[2]
-        and current_pos[3] == mark_pos[3] then
-
-        if jump_back_pos then
-            vim.fn.setpos(".", jump_back_pos)
-            jump_back_pos = nil
-        end
-
-        return
-    end
-
-    -- Save wherever the cursor currently is
-    jump_back_pos = current_pos
-
-    -- Jump to the original temporary mark
-    vim.fn.setpos(".", mark_pos)
-end
-
--- Keybindings
-vim.keymap.set("n", "<C-Space>", temporary_mark, {
-    desc = "Set/return to temporary mark",
-})
-
-vim.keymap.set("n", "<Space>j", jump_between_positions, {
-    desc = "Jump to Temp Mark",
-})
-
 -- Execute shell command in a terminal buffer
 vim.keymap.set("n", "<leader>S", function()
     local command = vim.fn.input("Shell command: ", "", "shellcmdline")
@@ -289,3 +145,207 @@ vim.keymap.set("n", "<leader>mc", function()
     -1
   )
 end, { desc = "Clear multiple cursors" })
+
+-- Temporary mark with visual highlight (split/window aware)
+--
+-- Ctrl + Space: Save current position with red highlight.
+-- Space + j:    Toggle between temporary mark and previous cursor position.
+-- Ctrl + Space: Return to saved position (in its original window) and clear the mark.
+
+local ns = vim.api.nvim_create_namespace("temporary_mark")
+
+vim.api.nvim_set_hl(0, "TemporaryMark", {
+    fg = "#ffffff",
+    bg = "#cc3333",
+    bold = true,
+})
+
+local active = false
+local mark = "Z"
+local mark_buf = nil
+local mark_win = nil
+local highlight_id = nil
+local jump_back_pos = nil
+
+-- Decide which window should receive focus for the mark
+local function find_mark_win()
+    -- 1. Original window, if it still shows the marked buffer
+    if mark_win and vim.api.nvim_win_is_valid(mark_win)
+        and vim.api.nvim_win_get_buf(mark_win) == mark_buf then
+        return mark_win
+    end
+
+    -- 2. Any window in this tab showing the marked buffer
+    for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_buf(w) == mark_buf then
+            return w
+        end
+    end
+
+    -- 3. Original window even though it shows something else now
+    if mark_win and vim.api.nvim_win_is_valid(mark_win) then
+        return mark_win
+    end
+
+    -- 4. Give up: use the current window
+    return vim.api.nvim_get_current_win()
+end
+
+-- Focus the right window and put the cursor on the mark
+local function goto_mark()
+    local pos = vim.fn.getpos("'" .. mark)
+    if pos[1] == 0 then
+        return false
+    end
+
+    local win = find_mark_win()
+    vim.api.nvim_set_current_win(win)
+
+    if vim.api.nvim_win_get_buf(win) ~= mark_buf
+        and vim.api.nvim_buf_is_valid(mark_buf) then
+        vim.api.nvim_win_set_buf(win, mark_buf)
+    end
+
+    pcall(vim.api.nvim_win_set_cursor, win, { pos[2], pos[3] - 1 })
+    return true
+end
+
+local function clear_mark()
+    if mark_buf and vim.api.nvim_buf_is_valid(mark_buf)
+        and highlight_id then
+        vim.api.nvim_buf_del_extmark(mark_buf, ns, highlight_id)
+    end
+
+    vim.cmd("delmarks " .. mark)
+
+    active = false
+    mark_buf = nil
+    mark_win = nil
+    highlight_id = nil
+    jump_back_pos = nil
+end
+
+local function temporary_mark()
+    if active then
+        goto_mark()
+        clear_mark()
+
+        vim.api.nvim_echo(
+            { { "Returned to saved position", "None" } },
+            false,
+            {}
+        )
+        return
+    end
+
+    -- Set global mark Z
+    vim.cmd("normal! m" .. mark)
+
+    mark_buf = vim.api.nvim_get_current_buf()
+    mark_win = vim.api.nvim_get_current_win()
+
+    -- Get cursor position
+    local pos = vim.api.nvim_win_get_cursor(0)
+    local row = pos[1] - 1
+    local col = pos[2]
+
+    local line = vim.api.nvim_buf_get_lines(
+        mark_buf, row, row + 1, false
+    )[1] or ""
+
+    -- Highlight character under cursor
+    local opts
+
+    if col < #line then
+        opts = {
+            end_row = row,
+            end_col = col + 1,
+            hl_group = "TemporaryMark",
+        }
+    else
+        opts = {
+            virt_text = { { "▏", "TemporaryMark" } },
+            virt_text_pos = "overlay",
+        }
+    end
+
+    highlight_id = vim.api.nvim_buf_set_extmark(
+        mark_buf, ns, row, col, opts
+    )
+
+    active = true
+    jump_back_pos = nil
+
+    vim.api.nvim_echo(
+        { { "Temporary mark Z set", "None" } },
+        false,
+        {}
+    )
+end
+
+-- Space + j: Toggle between temporary mark and previous position
+local function jump_between_positions()
+    if not active then
+        vim.api.nvim_echo(
+            { { "No temporary mark is active", "WarningMsg" } },
+            false,
+            {}
+        )
+        return
+    end
+
+    local mark_pos = vim.fn.getpos("'" .. mark)
+
+    if mark_pos[1] == 0 then
+        return
+    end
+
+    local current_win = vim.api.nvim_get_current_win()
+    local current_pos = vim.api.nvim_win_get_cursor(current_win)
+
+    -- Are we sitting on the mark (in the window that owns it)?
+    local at_mark = current_win == find_mark_win()
+        and vim.api.nvim_win_get_buf(current_win) == mark_buf
+        and current_pos[1] == mark_pos[2]
+        and current_pos[2] == mark_pos[3] - 1
+
+    if at_mark then
+        -- Return to previous window and cursor position
+        if jump_back_pos then
+            local win = jump_back_pos.win
+
+            if vim.api.nvim_win_is_valid(win) then
+                vim.api.nvim_set_current_win(win)
+
+                if vim.api.nvim_win_get_buf(win) ~= jump_back_pos.buf
+                    and vim.api.nvim_buf_is_valid(jump_back_pos.buf) then
+                    vim.api.nvim_win_set_buf(win, jump_back_pos.buf)
+                end
+
+                pcall(vim.api.nvim_win_set_cursor, win, jump_back_pos.pos)
+            end
+
+            jump_back_pos = nil
+        end
+
+        return
+    end
+
+    -- Remember where we came from (window + buffer + cursor)
+    jump_back_pos = {
+        win = current_win,
+        buf = vim.api.nvim_get_current_buf(),
+        pos = current_pos,
+    }
+
+    goto_mark()
+end
+
+-- Keybindings
+vim.keymap.set("n", "<C-Space>", temporary_mark, {
+    desc = "Set/return to temporary mark",
+})
+
+vim.keymap.set("n", "<Space>j", jump_between_positions, {
+    desc = "Jump between temporary mark and previous position",
+})
