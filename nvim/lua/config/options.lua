@@ -4,7 +4,7 @@ vim.g.loaded_netrwPlugin = 1
 
 -- Minimal UI
 vim.opt.cmdheight = 1
-vim.opt.laststatus = 3
+vim.opt.laststatus = 2
 vim.opt.showmode = false
 vim.opt.ruler = false
 
