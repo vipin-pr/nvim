@@ -44,5 +44,13 @@ return {
         end, { buffer = event.buf, silent = true, desc = "Kill compilation buffer" })
       end,
     })
+
+    vim.api.nvim_create_autocmd("BufEnter", {
+      callback = function(event)
+        if vim.bo.buftype == "" and vim.bo.filetype ~= "compilation" then
+          vim.g.actual_curbuf = event.buf
+        end
+      end,
+    })
   end,
 }
