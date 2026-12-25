@@ -1,6 +1,6 @@
 vim.opt.listchars = {
   tab = "» ",
-  leadmultispace = "»   ",
+--  leadmultispace = "»   ",
   space = "·",
   trail = "•",
 }
