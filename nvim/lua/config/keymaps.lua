@@ -229,6 +229,14 @@ local function clear_mark()
     jump_back_pos = nil
 end
 
+-- Briefly select the current line (Shift+V, pause, Shift+V)
+local function flash_line()
+    vim.cmd("normal! V")
+    vim.cmd("redraw")
+    vim.wait(150) -- duration in ms
+    vim.cmd("normal! V")
+end
+
 local function temporary_mark()
     if active then
         goto_mark()
@@ -241,6 +249,8 @@ local function temporary_mark()
         )
         return
     end
+
+    flash_line()
 
     -- Set global mark Z
     vim.cmd("normal! m" .. mark)
